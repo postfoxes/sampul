@@ -5,7 +5,7 @@ import {
   validateEntryInput, shouldReplaceTitle, compareDiary,
   filterEntries, paginate, averageRating, todayLocal,
   } from './logic/rules.js';
-import { normalizeTitle, TITLE_KINDS } from './logic/titles.js';
+import { normalizeTitle, seriesId, TITLE_KINDS, withVolume } from './logic/titles.js';
 
 export const UNDO_WINDOW_MS = 6000; // UI shows 5 s; 1 s slack
 
@@ -177,13 +177,29 @@ export async function listDiary({ page = 1, limit = 100, filter = {} } = {}) {
   return { ...p, items: p.items.map(e => view(c, e)) };
 }
 
-/** All entries of one title plus average rating. */
+/**
+ * All entries of one title plus average rating. For a series, `volumes` lists the volumes logged on their
+ * own (oldest number first); the page also works when only volumes were logged.
+ */
 export async function listByTitle(titleId) {
   const c = await load();
-  const work = c.titles.get(titleId);
+  const volumes = [];
+  if (seriesId(titleId) === titleId) {
+    for (const w of c.titles.values()) {
+      if (w.id === titleId || seriesId(w.id) !== titleId) continue;
+      const own = [...c.entries.values()].filter(e => e.titleId === w.id);
+      if (own.length) volumes.push({ work: w, count: own.length, avgRating: averageRating(own) });
+    }
+    volumes.sort((a, b) => a.work.volumeNumber - b.work.volumeNumber);
+  }
+  const work = c.titles.get(titleId) || (volumes.length ? withVolume(volumes[0].work, null) : null);
   if (!work) throw new AppError(ErrorCode.TITLE_NOT_FOUND, undefined, { titleId });
   const entries = [...c.entries.values()].filter(e => e.titleId === titleId).sort(compareDiary);
-  return { work, entries, avgRating: averageRating(entries) };
+  const ratedVolumes = volumes.filter(v => v.avgRating != null);
+  return {
+    work, entries, avgRating: averageRating(entries), volumes,
+    volumesAvg: averageRating(ratedVolumes.map(v => ({ rating: v.avgRating }))),
+  };
 }
 
 /** True if an entry for this title already exists on this date (warning only). */
@@ -201,6 +217,9 @@ export async function getTitle(titleId) {
   return c.titles.get(titleId) || staged.get(titleId) || null;
 }
 
+/** Is this exact title in the collection? (getTitle also returns a manual title that is not saved yet.) */
+export async function isStored(titleId) { return (await load()).titles.has(titleId); }
+
 // Manual titles filled in but not yet saved with an entry. Kept in memory only, so a form that is
 // abandoned leaves nothing behind (a title exists in the store only while an entry or list uses it).
 const staged = new Map();
@@ -217,12 +236,18 @@ export function stageTitle(raw) {
 }
 
 /**
- * Change a manual title that is already in the collection (titles from a source follow that source).
+ * Manual titles are the user's own; Open Library names are often incomplete, so they may be corrected.
+ * AniList and iTunes titles are refreshed from their source, which would undo a correction.
+ */
+export const canEditTitle = w => w?.source === 'manual' || w?.source === 'openlibrary';
+
+/**
+ * Change a title that is already in the collection (see canEditTitle).
  * @returns {Promise<object>} the saved snapshot
  */
 export async function updateTitle(titleId, raw) {
   const work = normalizeTitle({ ...raw, id: titleId, fetchedAt: Date.now() });
-  if (work.source !== 'manual') throw new AppError(ErrorCode.VALIDATION_FAILED, 'Hanya judul manual yang bisa diubah.', { fields: { id: 'bukan judul manual' } });
+  if (!canEditTitle(work)) throw new AppError(ErrorCode.VALIDATION_FAILED, 'Judul ini mengikuti sumbernya.', { fields: { id: 'tidak bisa diubah' } });
   const c = await load();
   await tx(['titles'], 'readwrite', async (s) => {
     if (!await req(s.titles.get(titleId))) throw new AppError(ErrorCode.TITLE_NOT_FOUND, undefined, { titleId });

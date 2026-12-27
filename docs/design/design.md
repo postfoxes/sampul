@@ -149,3 +149,4 @@ Setiap langkah ditutup dengan tes otomatis, pemeriksaan di browser, commit, dan 
 ## Catatan revisi saat implementasi
 
 - **2026-12-27, Langkah 1 (huruf):** app sementara memakai Archivo dari Cinescope. Bricolage Grotesque belum ada di komputer dan perlu diunduh dengan izin user.
+- **2026-12-27, Langkah 2 (pencarian):** Comic dicari dengan saringan subjek, ISBN juga berlaku untuk manga, dan judul dari Open Library bisa diperbaiki. Detail: [Langkah 2](../implementation/step-02-search.md).

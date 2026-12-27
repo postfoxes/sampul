@@ -160,11 +160,26 @@ main { max-width: 680px; margin: 0 auto; padding: 12px 20px calc(120px + var(--s
 .more { display: flex; margin: 24px auto 0; }
 .sentinel { height: 1px; }
 
-/* ---------- Tambah ---------- */
-.kind-row { display: grid; gap: 2px; padding: 16px 16px 16px 20px; margin-bottom: 10px; background: var(--raised); border-left: 14px solid var(--obi); border-radius: 3px; text-decoration: none; }
-.kind-row:hover { background: var(--press); }
-.kind-row strong { font-size: 20px; line-height: 1.2; }
-.kind-row span { color: var(--mute); font-size: 15px; }
+/* ---------- Cari ---------- */
+.search-form { position: sticky; top: calc(var(--bar-h) + env(safe-area-inset-top, 0px)); z-index: 5; display: grid; gap: 10px; margin: 0 -20px; padding: 4px 20px 12px; background: var(--page); }
+
+.segmented.segmented-wide { width: 100%; flex-wrap: nowrap; }
+.segmented-wide label { flex: 1; }
+.segmented-wide span { justify-content: center; padding: 0 4px; }
+.search-form .segmented input:checked + span { background: var(--obi); color: var(--on-obi); }
+.results { transition: opacity .15s; }
+.results.is-stale { opacity: .45; }
+.result { display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: end; padding-top: 18px; border-bottom: 3px solid var(--board); text-decoration: none; }
+.result .obi { display: none; }   /* no rating yet, and the kind is chosen above */
+.result .cover { justify-self: center; }
+.result:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.result:focus-visible { outline-offset: -3px; }
+.result-text { display: grid; gap: 1px; padding-bottom: 10px; }
+.result-text strong { font-weight: 700; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+.result-text span { font-size: 14px; line-height: 1.35; color: var(--mute); overflow-wrap: anywhere; }
+.result-text .result-logged { color: var(--ink); font-weight: 600; }
+.search-manual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 28px; color: var(--mute); }
+details > summary { display: flex; align-items: center; min-height: 44px; width: fit-content; color: var(--mute); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- Entry and title pages ---------- */
 .hero { display: flex; flex-wrap: wrap; gap: 20px; align-items: end; padding-top: 8px; border-bottom: 3px solid var(--board); }
@@ -181,8 +196,8 @@ main { max-width: 680px; margin: 0 auto; padding: 12px 20px calc(120px + var(--s
 .entry-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 52px; border-bottom: 1px solid var(--rule); text-decoration: none; }
 .entry-row:hover .entry-date { text-decoration: underline; text-underline-offset: 3px; }
 .entry-date { min-width: 7.5em; font-weight: 600; }
-.tracks { margin-top: 36px; }
-.tracks h3 { margin: 0 0 6px; font-size: 18px; }
+.tracks, .volumes { margin-top: 36px; }
+.tracks h3, .volumes h3 { margin: 0 0 6px; font-size: 18px; }
 .tracks li { display: grid; grid-template-columns: 2ch 1fr auto; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
 .track-no, .track-time { color: var(--mute); font-variant-numeric: tabular-nums; }
 .track-no { text-align: right; }

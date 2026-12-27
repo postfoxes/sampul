@@ -93,7 +93,7 @@ export function diaryView() {
       mount(list, h('section', { class: 'empty' },
         h('h2', null, 'Rakmu masih kosong'),
         h('p', null, 'Catat buku, manga, comic, atau album pertamamu.'),
-        h('a', { class: 'btn', href: href('add') }, icon('plus'), 'Tambah catatan')));
+        h('a', { class: 'btn', href: href('search') }, icon('search'), 'Cari judul')));
       filters.hidden = true;
       summary.textContent = ''; more.hidden = true;
       return;

@@ -111,11 +111,34 @@ export function normalizeTitle(raw, now = Date.now()) {
   return snap;
 }
 
+/** The id without its volume: what all volumes of a series share. Manual titles stand alone. */
+export const seriesId = id => id.replace(/:v\d+$/, '');
+
+/** The same title as one volume, or as the whole series when volume is null. Manual titles are returned as they are. */
+export function withVolume(w, volume) {
+  if (!hasVolumes(w.kind) || w.source === 'manual' || w.volumeNumber === volume) return w;
+  return normalizeTitle({ ...w, id: seriesId(w.id) + (volume == null ? '' : `:v${volume}`) }, w.fetchedAt);
+}
+
+/** Page of the title at its source, or null for manual titles. */
+export function sourceLink(w) {
+  const id = encodeURIComponent(w?.sourceId ?? '');
+  switch (w?.source) {
+    case 'anilist': return { label: 'AniList', url: `https://anilist.co/manga/${id}` };
+    case 'openlibrary': return { label: 'Open Library', url: `https://openlibrary.org/works/${id}` };
+    case 'itunes': return { label: 'Apple Music', url: `https://music.apple.com/id/album/${id}` };
+    default: return null;
+  }
+}
+
 /** Name to show: the main title, plus the volume when one volume was logged ("Bleach · Vol. 15"). */
 export function displayTitle(w) {
   const main = w?.title?.main || 'Tanpa judul';
   return Number.isInteger(w?.volumeNumber) ? `${main} · Vol. ${w.volumeNumber}` : main;
 }
+
+/** The other name worth showing under the main title, or null when it only repeats it. */
+export const otherTitle = w => [w?.title?.english, w?.title?.native].find(t => t && t.toLowerCase() !== w.title.main.toLowerCase()) || null;
 
 /** Author(s) or artist(s) as one line, or '' when unknown. */
 export const creatorLine = (w, max = 3) => {
@@ -127,7 +150,7 @@ export const creatorLine = (w, max = 3) => {
 export function factLine(w) {
   if (!w) return '';
   return [
-    KIND_LABEL[w.kind],
+    w.format || KIND_LABEL[w.kind],   // "Manhwa", "EP"
     w.year,
     w.volumeNumber == null && w.volumes && `${w.volumes} volume`,
     w.pages && `${w.pages} hlm.`,

@@ -7,6 +7,7 @@ import { logError } from '../errorlog.js';
 import { AppError } from '../errors.js';
 import { cover } from './cover.js';
 import { toast } from './ui.js';
+import { typedTitle } from './search.js';
 import { hasVolumes, KIND_LABEL, VOLUME_MAX, YEAR_MIN } from '../logic/titles.js';
 import { parseTrackLines, tracksToText } from '../logic/tracks.js';
 
@@ -21,6 +22,7 @@ function field(id, label, control, note) {
 function manualForm(initial, { onSubmit, submitLabel, cancelHref }) {
   const { kind } = initial;
   const album = kind === 'album';
+  const own = !initial.source || initial.source === 'manual';   // else a correction: volume and cover belong to the source
   const input = (id, attrs, value) => { const el = h('input', { id, class: 'input', autocomplete: 'off', ...attrs }); el.value = value ?? ''; return el; };
   const number = (id, max, value, placeholder) => input(id, { type: 'number', inputmode: 'numeric', min: 1, max, placeholder }, value);
 
@@ -34,7 +36,7 @@ function manualForm(initial, { onSubmit, submitLabel, cancelHref }) {
   let scope = null;
   let volume = null;
   let volumeField = null;
-  if (hasVolumes(kind)) {
+  if (own && hasVolumes(kind)) {
     const one = initial.volumeNumber != null;
     scope = h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': 'Yang dinilai' },
       [['series', 'Seluruh seri', !one], ['volume', 'Satu volume', one]].map(([v, label, checked]) => h('label', null,
@@ -93,7 +95,7 @@ function manualForm(initial, { onSubmit, submitLabel, cancelHref }) {
       year: num(year, 'Tahun', YEAR_MIN, thisYear() + 5),
       pages: num(pages, 'Jumlah halaman', 1, 100_000),
       genres: list(genres.value),
-      volumeNumber: scopeValue() === 'volume' ? num(volume, 'Nomor volume', 1, VOLUME_MAX) : null,
+      volumeNumber: !own ? initial.volumeNumber : scopeValue() === 'volume' ? num(volume, 'Nomor volume', 1, VOLUME_MAX) : null,
       tracks: tracks ? parseTrackLines(tracks.value, initial.tracks) : [],
       cover: art,
     };
@@ -109,7 +111,7 @@ function manualForm(initial, { onSubmit, submitLabel, cancelHref }) {
     h('div', { class: 'field-pair' }, field('m-year', 'Tahun', year), pages && field('m-pages', 'Halaman', pages)),
     field('m-genres', 'Genre', genres),
     tracks && field('m-tracks', 'Daftar lagu', tracks, 'Satu lagu per baris. Nomor dan durasi boleh ikut ditempel.'),
-    h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Sampul'),
+    own && h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Sampul'),
       h('div', { class: 'art-row' }, preview,
         h('div', null, file, h('label', { for: 'm-cover', class: 'btn btn-ghost' }, icon('upload'), 'Pilih gambar'), clear)),
       artMsg),
@@ -135,9 +137,9 @@ export function manualNewView({ kind }) {
   return {
     title: `${KIND_LABEL[kind]} baru`,
     back: true,
-    body: manualForm({ kind }, {
+    body: manualForm({ kind, title: { main: typedTitle(kind) } }, {
       submitLabel: 'Lanjut ke catatan',
-      cancelHref: href('add'),
+      cancelHref: href('search'),
       onSubmit: async raw => {
         const work = entries.stageTitle({ ...raw, id: entries.manualTitleId() });
         location.hash = href('entryNew', { titleId: work.id });
@@ -149,12 +151,12 @@ export function manualNewView({ kind }) {
 export function titleEditView({ titleId }) {
   const body = h('div');
   entries.getTitle(titleId).then(work => {
-    if (work?.source !== 'manual') throw new Error('Judul ini tidak ditemukan atau tidak bisa diubah.');
+    if (!entries.canEditTitle(work)) throw new Error('Judul ini tidak ditemukan atau tidak bisa diubah.');
     mount(body, manualForm(work, {
       submitLabel: 'Simpan',
       cancelHref: href('title', { titleId }),
       onSubmit: async raw => {
-        await entries.updateTitle(titleId, raw);
+        await entries.updateTitle(titleId, { ...work, ...raw });
         toast('Judul disimpan.');
         location.replace(href('title', { titleId }));
       },

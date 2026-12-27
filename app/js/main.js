@@ -4,7 +4,7 @@ import { startRouter, href } from './router.js';
 import { APP_VERSION } from '../version.js';
 import { installGlobalHandlers } from './errorlog.js';
 import { diaryView } from './views/diary.js';
-import { addView } from './views/add.js';
+import { searchView } from './views/search.js';
 import { newEntryView, editEntryView } from './views/editor.js';
 import { entryDetailView, titleView } from './views/detail.js';
 import { manualNewView, titleEditView } from './views/manual.js';
@@ -12,12 +12,12 @@ import { manualNewView, titleEditView } from './views/manual.js';
 installGlobalHandlers();
 
 const views = {
-  diary: diaryView, add: addView, entryNew: newEntryView, entryEdit: editEntryView, entryDetail: entryDetailView,
+  diary: diaryView, search: searchView, entryNew: newEntryView, entryEdit: editEntryView, entryDetail: entryDetailView,
   title: titleView, titleEdit: titleEditView, manualNew: manualNewView,
 };
 const TABS = [
   { name: 'diary', label: 'Diary', icon: 'diary', match: ['diary', 'entryDetail', 'entryEdit', 'title', 'titleEdit'] },
-  { name: 'add', label: 'Tambah', icon: 'plus', match: ['add', 'entryNew', 'manualNew'] },
+  { name: 'search', label: 'Cari', icon: 'search', match: ['search', 'entryNew', 'manualNew'] },
 ];
 
 const titleEl = h('h1', { class: 'bar-title' });

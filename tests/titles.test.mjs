@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { creatorLine, displayTitle, factLine, isTitleId, normalizeTitle, parseTitleId } from '../app/js/logic/titles.js';
+import { creatorLine, displayTitle, factLine, isTitleId, normalizeTitle, otherTitle, parseTitleId, seriesId, sourceLink, withVolume } from '../app/js/logic/titles.js';
 import { parseRoute, href } from '../app/js/router.js';
 
 const UUID = '0b6c3e1a-1f2d-4c5b-9a8e-7d6c5b4a3f21';
@@ -55,16 +55,30 @@ test('volumes belong to manga and comics, tracks to albums', () => {
   assert.deepEqual(make('manga', { tracks }).tracks, []);
 });
 
+test('withVolume switches between the series and one volume', () => {
+  const series = normalizeTitle({ id: 'anilist-manga:5', title: { main: 'Bleach' }, volumes: 74 }, 9);
+  const v = withVolume(series, 15);
+  assert.deepEqual([v.id, v.volumeNumber, v.volumes, v.fetchedAt], ['anilist-manga:5:v15', 15, 74, 9]);
+  assert.deepEqual(withVolume(v, null), series);
+  assert.equal(seriesId(v.id), series.id);
+  assert.equal(seriesId(MANUAL), MANUAL);
+  const album = normalizeTitle({ id: 'itunes:1', title: { main: 'x' } });
+  assert.equal(withVolume(album, 2), album);
+  assert.equal(sourceLink(v).url, 'https://anilist.co/manga/5');
+  assert.equal(sourceLink({ id: MANUAL, source: 'manual' }), null);
+});
+
 test('display lines', () => {
   assert.equal(displayTitle({ title: { main: 'Bleach' }, volumeNumber: 15 }), 'Bleach · Vol. 15');
   assert.equal(displayTitle({ title: { main: 'Bleach' }, volumeNumber: null }), 'Bleach');
+  assert.equal(otherTitle({ title: { main: 'BLEACH', english: 'Bleach', native: null } }), null);
   assert.equal(displayTitle(undefined), 'Tanpa judul');
   assert.equal(creatorLine({ creators: ['A', 'B', 'C', 'D', 'A'].map(name => ({ name })) }), 'A, B, C, dkk.');
   assert.equal(factLine({ kind: 'album', year: 2000, tracks: [{}, {}] }), 'Album · 2000 · 2 lagu');
 });
 
 test('routes round-trip and bad addresses open the diary', () => {
-  for (const [name, params] of [['diary', {}], ['add', {}], ['entryNew', { titleId: 'ol-comic:OL5W:v2' }], ['entryDetail', { entryId: UUID }],
+  for (const [name, params] of [['diary', {}], ['search', {}], ['entryNew', { titleId: 'ol-comic:OL5W:v2' }], ['entryDetail', { entryId: UUID }],
     ['entryEdit', { entryId: UUID }], ['title', { titleId: MANUAL }], ['titleEdit', { titleId: MANUAL }], ['manualNew', { kind: 'album' }]]) {
     assert.deepEqual(parseRoute(href(name, params)), { name, params, redirected: false });
   }

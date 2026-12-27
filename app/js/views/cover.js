@@ -14,8 +14,10 @@ const obiRating = r => (r === 100 ? '10' : formatRating(r));   // "10,0" is too 
 export function cover(work, { size = 'sm', rating = null } = {}) {
   const url = work?.cover?.[size === 'lg' ? 'large' : 'medium'] || work?.cover?.medium || null;
   const art = h('div', { class: 'cover-art' });
+  if (work?.cover?.color) art.style.backgroundColor = work.cover.color;   // shown while the picture loads
   const plain = () => {
     art.classList.add('is-plain');
+    art.style.backgroundColor = '';
     art.replaceChildren(h('span', { class: 'cover-name' }, work?.title?.main || '?'),
       size === 'lg' ? h('span', { class: 'cover-by' }, creatorLine(work, 1)) : '');
   };

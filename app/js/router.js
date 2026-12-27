@@ -4,7 +4,7 @@ import { TITLE_ID_PATTERN, TITLE_KINDS, parseTitleId } from './logic/titles.js';
 const UUID = '[0-9a-fA-F-]{8,64}';
 const ROUTES = [
   { name: 'diary', re: /^\/?(?:diary)?\/?$/ },
-  { name: 'add', re: /^\/tambah\/?$/ },
+  { name: 'search', re: /^\/cari\/?$/ },
   { name: 'entryNew', re: new RegExp(`^/catatan/baru/(${TITLE_ID_PATTERN})/?$`), keys: ['titleId'] },
   { name: 'entryEdit', re: new RegExp(`^/catatan/(${UUID})/ubah/?$`), keys: ['entryId'] },
   { name: 'entryDetail', re: new RegExp(`^/catatan/(${UUID})/?$`), keys: ['entryId'] },
@@ -34,7 +34,7 @@ export function parseRoute(hash) {
 export function href(name, params = {}) {
   switch (name) {
     case 'diary': return '#/diary';
-    case 'add': return '#/tambah';
+    case 'search': return '#/cari';
     case 'entryNew': return `#/catatan/baru/${params.titleId}`;
     case 'entryDetail': return `#/catatan/${params.entryId}`;
     case 'entryEdit': return `#/catatan/${params.entryId}/ubah`;

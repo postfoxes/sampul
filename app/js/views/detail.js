@@ -4,18 +4,21 @@ import { href } from '../router.js';
 import * as entries from '../entries.js';
 import { cover } from './cover.js';
 import { confirmDialog, formatDate, heart, repeatLabel, score, statusLabel, toast } from './ui.js';
-import { creatorLine, displayTitle, factLine } from '../logic/titles.js';
+import { creatorLine, displayTitle, factLine, otherTitle, seriesId, sourceLink } from '../logic/titles.js';
+import { formatRating } from '../logic/rules.js';
 import { formatDuration } from '../logic/tracks.js';
 
 function hero(work, rating) {
-  const sub = [work.title.english, work.title.native].find(t => t && t !== work.title.main);
+  const link = sourceLink(work);
+  const sub = otherTitle(work);
   return h('div', { class: 'hero' }, cover(work, { size: 'lg', rating }),
     h('div', null,
       h('h2', null, displayTitle(work)),
       sub && h('p', null, sub),
       creatorLine(work) && h('p', { class: 'hero-by' }, creatorLine(work)),
       h('p', null, factLine(work)),
-      work.genres.length > 0 && h('p', null, work.genres.slice(0, 4).join(', '))));
+      work.genres.length > 0 && h('p', null, work.genres.slice(0, 4).join(', ')),
+      link && h('p', null, h('a', { href: link.url, target: '_blank', rel: 'noopener noreferrer' }, `Buka di ${link.label}`))));
 }
 
 const marks = (e, kind) => [
@@ -39,6 +42,17 @@ function trackList(work) {
   return h('section', { class: 'tracks' }, h('h3', null, 'Daftar lagu'),
     h('ol', null, work.tracks.map(t => h('li', null,
       h('span', { class: 'track-no' }, String(t.number)), h('span', null, t.name), h('span', { class: 'track-time' }, formatDuration(t.durationMs))))));
+}
+
+function volumeList(volumes, avg) {
+  if (!volumes.length) return null;
+  return h('section', { class: 'volumes' },
+    h('h3', null, 'Volume yang dicatat'),
+    avg != null && volumes.length > 1 && h('p', { class: 'note' }, `Rata-rata volume ${formatRating(avg)}`),
+    h('ul', { class: 'entry-list' }, volumes.map(v => h('li', null,
+      h('a', { class: 'entry-row', href: href('title', { titleId: v.work.id }) },
+        h('span', { class: 'entry-date' }, `Vol. ${v.work.volumeNumber}`), score(v.avgRating),
+        v.count > 1 && h('span', { class: 'tag' }, `${v.count} catatan`))))));
 }
 
 async function deleteEntry(e) {
@@ -71,17 +85,19 @@ export function entryDetailView({ entryId }) {
 
 export function titleView({ titleId }) {
   const body = h('div');
-  entries.listByTitle(titleId).then(({ work, entries: list, avgRating }) => mount(body,
+  entries.listByTitle(titleId).then(({ work, entries: list, avgRating, volumes, volumesAvg }) => mount(body,
     hero(work, avgRating),
-    h('div', { class: 'verdict' }, score(avgRating, { size: 'lg' }),
+    list.length > 0 && h('div', { class: 'verdict' }, score(avgRating, { size: 'lg' }),
       list.length > 1 && avgRating != null && h('span', { class: 'tag' }, 'Rata-rata'),
       h('span', { class: 'when' }, `${list.length} catatan`)),
     h('ul', { class: 'entry-list' }, list.map(e => h('li', null,
       h('a', { class: 'entry-row', href: href('entryDetail', { entryId: e.id }) },
         h('span', { class: 'entry-date' }, formatDate(e.finishedOn)), score(e.rating), marks(e, work.kind))))),
     h('div', { class: 'actions' },
-      h('a', { class: 'btn', href: href('entryNew', { titleId }) }, icon('plus'), 'Catat lagi'),
-      work.source === 'manual' && h('a', { class: 'btn btn-ghost', href: href('titleEdit', { titleId }) }, icon('edit'), 'Ubah judul')),
+      h('a', { class: 'btn', href: href('entryNew', { titleId }) }, icon('plus'), list.length ? 'Catat lagi' : 'Catat seri ini'),
+      seriesId(work.id) !== work.id && h('a', { class: 'btn btn-ghost', href: href('title', { titleId: seriesId(work.id) }) }, 'Lihat seri'),
+      list.length > 0 && entries.canEditTitle(work) && h('a', { class: 'btn btn-ghost', href: href('titleEdit', { titleId }) }, icon('edit'), 'Ubah judul')),
+    volumeList(volumes, volumesAvg),
     trackList(work),
   )).catch(err => mount(body, missing(err)));
   return { title: 'Judul', back: true, body };
