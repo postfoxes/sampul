@@ -14,7 +14,7 @@
 
 - **Comic** dicari dulu di antara judul bersubjek comic. Bila kosong, dicari di semua buku.
 - **Subjudul** Open Library digabung ke judul, sehingga "Batman" menjadi "Batman: Year One".
-- **Judul Open Library bisa diperbaiki** dan tidak diperbarui otomatis lagi setelah disimpan, supaya perbaikannya tidak hilang. Data AniList dan iTunes diperbarui bila berumur lebih dari 30 hari saat dicatat lagi.
+- **Judul Open Library bisa diperbaiki** dan tidak diperbarui otomatis lagi setelah disimpan, supaya perbaikannya tidak hilang. Data AniList, dan album tanpa daftar lagu, diperbarui bila berumur lebih dari 30 hari saat dicatat lagi.
 - **Manhwa dan manhua** memakai judul Inggris bila ada.
 - **Light novel** tidak muncul di Manga; carinya di Buku.
 - **iTunes** dicari di toko Indonesia dulu, lalu Amerika.

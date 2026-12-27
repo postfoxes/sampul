@@ -6,7 +6,8 @@ import { cover } from './cover.js';
 import { confirmDialog, formatDate, heart, repeatLabel, score, statusLabel, toast } from './ui.js';
 import { creatorLine, displayTitle, factLine, otherTitle, seriesId, sourceLink } from '../logic/titles.js';
 import { formatRating } from '../logic/rules.js';
-import { formatDuration } from '../logic/tracks.js';
+import { mergeTrackRatings } from '../logic/tracks.js';
+import { trackList } from './tracks.js';
 
 function hero(work, rating) {
   const link = sourceLink(work);
@@ -35,13 +36,6 @@ function reviewBlock(e) {
   const reveal = h('button', { class: 'btn btn-ghost', type: 'button' }, 'Buka review berisi spoiler');
   reveal.addEventListener('click', () => { text.hidden = false; reveal.remove(); });
   return h('div', { class: 'review' }, reveal, text);
-}
-
-function trackList(work) {
-  if (!work.tracks?.length) return null;
-  return h('section', { class: 'tracks' }, h('h3', null, 'Daftar lagu'),
-    h('ol', null, work.tracks.map(t => h('li', null,
-      h('span', { class: 'track-no' }, String(t.number)), h('span', null, t.name), h('span', { class: 'track-time' }, formatDuration(t.durationMs))))));
 }
 
 function volumeList(volumes, avg) {
@@ -78,7 +72,7 @@ export function entryDetailView({ entryId }) {
       h('a', { class: 'btn', href: href('entryEdit', { entryId }) }, icon('edit'), 'Ubah'),
       h('a', { class: 'btn btn-ghost', href: href('title', { titleId: e.titleId }) }, 'Semua catatan'),
       h('button', { class: 'link-btn link-danger', type: 'button', onclick: () => deleteEntry(e).catch(err => toast(err.message)) }, icon('trash'), 'Hapus')),
-    trackList(e.work),
+    trackList(e.work, e.trackRatings, { entryId }),
   )).catch(err => mount(body, missing(err)));
   return { title: 'Catatan', back: true, body };
 }
@@ -98,7 +92,7 @@ export function titleView({ titleId }) {
       seriesId(work.id) !== work.id && h('a', { class: 'btn btn-ghost', href: href('title', { titleId: seriesId(work.id) }) }, 'Lihat seri'),
       list.length > 0 && entries.canEditTitle(work) && h('a', { class: 'btn btn-ghost', href: href('titleEdit', { titleId }) }, icon('edit'), 'Ubah judul')),
     volumeList(volumes, volumesAvg),
-    trackList(work),
+    trackList(work, mergeTrackRatings(list.map(e => e.trackRatings))),
   )).catch(err => mount(body, missing(err)));
   return { title: 'Judul', back: true, body };
 }

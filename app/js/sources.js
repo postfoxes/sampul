@@ -46,7 +46,8 @@ export function createSources({ http = createHttp(), getStored }) {
 
     /**
      * Snapshot for a new entry. The stored copy is used while it is fresh, and when the source cannot be
-     * reached. An Open Library title never refreshes: its name may have been corrected by the user.
+     * reached. An Open Library title never refreshes: its name may have been corrected by the user. Nor does an
+     * album with tracks: ratings refer to its track ids.
      */
     async loadTitle(titleId, opts = {}) {
       const key = parseTitleId(titleId);
@@ -57,7 +58,7 @@ export function createSources({ http = createHttp(), getStored }) {
         const series = await getStored(base);
         if (series) stored = withVolume(series, key.volumeNumber);
       }
-      if (stored && (key.source === 'manual' || key.source === 'openlibrary' || Date.now() - stored.fetchedAt < SNAPSHOT_MAX_AGE_MS)) return stored;
+      if (stored && (key.source === 'manual' || key.source === 'openlibrary' || stored.tracks?.length || Date.now() - stored.fetchedAt < SNAPSHOT_MAX_AGE_MS)) return stored;
       if (key.source === 'manual') throw new AppError(ErrorCode.TITLE_NOT_FOUND);
       const hit = seen.get(titleId) || seen.get(base);
       if (hit && key.source !== 'itunes') return withVolume(hit, key.volumeNumber);   // album results have no track list yet

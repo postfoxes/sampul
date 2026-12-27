@@ -123,5 +123,7 @@ test('loadTitle: fresh or corrected copies stay, stale ones are kept when the so
   assert.equal(await fake({ stored: fresh }).s.loadTitle('itunes:1'), fresh);
   assert.equal(await fake({ stored: old }).s.loadTitle('ol-book:OL1W'), old);
   assert.equal(await down(old).loadTitle('itunes:1'), old);
+  const rated = { ...old, tracks: [{ id: '1' }] };
+  assert.equal(await fake({ stored: rated }).s.loadTitle('itunes:1097861387'), rated);
   assert.equal(await code(down(null).loadTitle('itunes:1')), 'NETWORK_OFFLINE');
 });

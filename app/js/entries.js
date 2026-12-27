@@ -5,6 +5,7 @@ import {
   validateEntryInput, shouldReplaceTitle, compareDiary,
   filterEntries, paginate, averageRating, todayLocal,
   } from './logic/rules.js';
+import { cleanTrackRatings } from './logic/tracks.js';
 import { normalizeTitle, seriesId, TITLE_KINDS, withVolume } from './logic/titles.js';
 
 export const UNDO_WINDOW_MS = 6000; // UI shows 5 s; 1 s slack
@@ -70,6 +71,7 @@ export async function create(input, workRaw) {
       repeat: fields.repeat ?? existing > 0,   // a second entry is a repeat
       review: fields.review,
       spoiler: fields.spoiler,
+      ...(work.kind === 'album' ? { trackRatings: {} } : {}),   // filled in on the entry page
       createdAt: now,
       updatedAt: now,
     };
@@ -108,6 +110,31 @@ export async function update(id, patch, workRaw) {
   if (saved.a) c.titles.set(saved.a.id, saved.a);
   emit();
   return view(c, saved.next);
+}
+
+/**
+ * Rate one track of an album entry and/or mark it as a favourite. Reads the stored entry inside the
+ * transaction, so quick changes to different tracks cannot overwrite each other.
+ * @param {{ rating?: number|null, favorite?: boolean }} patch
+ */
+export async function setTrack(entryId, trackId, patch) {
+  const c = await load();
+  const saved = await tx(['titles', 'entries'], 'readwrite', async (s) => {
+    const cur = await req(s.entries.get(entryId));
+    if (!cur) throw new AppError(ErrorCode.ENTRY_NOT_FOUND, undefined, { id: entryId });
+    const work = await req(s.titles.get(cur.titleId));
+    const ids = new Set((work?.tracks || []).map(t => t.id));
+    if (!ids.has(trackId)) throw new AppError(ErrorCode.VALIDATION_FAILED, 'Lagu ini tidak ada di albumnya.', { fields: { trackId: 'tidak dikenal' } });
+    const ratings = { ...cur.trackRatings };
+    ratings[trackId] = { rating: null, favorite: false, ...ratings[trackId], ...patch };
+    const next = { ...cur, trackRatings: cleanTrackRatings(ratings, ids), updatedAt: Date.now() };
+    await req(s.entries.put(next));
+    return next;
+  });
+  c.entries.set(entryId, saved);
+  sorted = null;
+  emit();
+  return view(c, saved);
 }
 
 /**
@@ -249,10 +276,23 @@ export async function updateTitle(titleId, raw) {
   const work = normalizeTitle({ ...raw, id: titleId, fetchedAt: Date.now() });
   if (!canEditTitle(work)) throw new AppError(ErrorCode.VALIDATION_FAILED, 'Judul ini mengikuti sumbernya.', { fields: { id: 'tidak bisa diubah' } });
   const c = await load();
-  await tx(['titles'], 'readwrite', async (s) => {
+  const changed = await tx(['titles', 'entries'], 'readwrite', async (s) => {
     if (!await req(s.titles.get(titleId))) throw new AppError(ErrorCode.TITLE_NOT_FOUND, undefined, { titleId });
     await req(s.titles.put(work));
+    if (work.kind !== 'album') return [];
+    // Ratings of removed tracks go too: a track added later could get the same id.
+    const ids = new Set(work.tracks.map(t => t.id));
+    const out = [];
+    for (const e of await req(s.entries.index('byTitle').getAll(titleId))) {
+      const next = { ...e, trackRatings: cleanTrackRatings(e.trackRatings, ids) };
+      if (Object.keys(next.trackRatings).length === Object.keys(e.trackRatings || {}).length) continue;
+      await req(s.entries.put(next));
+      out.push(next);
+    }
+    return out;
   });
+  for (const e of changed) c.entries.set(e.id, e);
+  if (changed.length) sorted = null;
   c.titles.set(titleId, work);
   staged.delete(titleId);
   emit();
