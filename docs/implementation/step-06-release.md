@@ -7,3 +7,4 @@
 - Setiap perubahan di `app/` wajib menaikkan nomor versi, supaya app yang sudah terpasang mendapat pembaruan.
 - Rilis pertama memakai versi 1.0.0.
 - Catatan tidak pernah ikut terunggah. Catatan di `localhost` dipindahkan ke alamat publik lewat backup.
+- Versi 1.0.1 menghapus bingkai fokus di sekeliling isi halaman, yang baru terlihat saat diuji di alamat publik.
