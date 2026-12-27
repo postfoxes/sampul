@@ -54,8 +54,8 @@ export async function entryCard(entry, { theme, tracks = true, author = getAutho
   const quote = review ? wrapText(review, width, font(ctx, 400, 40), Math.max(0, Math.min(QUOTE_LINES, room))) : [];
   if (quote.length) base += 40 + quote.length * 56;
 
-  const maxH = Math.min(work.kind === 'album' ? 850 : 800, BOTTOM - TOP - base);
-  const probe = coverSize(work, img, work.kind === 'album' ? 850 : width, maxH);
+  const maxH = Math.min(800, BOTTOM - TOP - base);
+  const probe = coverSize(work, img, width, maxH);
   let y = TOP + Math.max(0, (BOTTOM - TOP - base - probe.h) * 0.4);
   const size = wrappedCover(ctx, entry, img, { y, maxH, right: RIGHT, bottom: BOTTOM });
   mark(ctx, x, c);

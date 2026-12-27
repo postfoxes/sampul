@@ -153,15 +153,16 @@ const BAND_H = 176;                   // others: across the card, in front of th
 export const columnX = kind => (kind === 'album' ? BAND_W + 56 : 88);
 
 /**
- * Cover wrapped by the card's obi. `right` is the last usable x; `bottom` the last usable y for the album band.
+ * Cover with the card's obi: across it, or beside it for an album. `right` is the last usable x;
+ * `bottom` the last usable y for the album band.
  * The band runs off the card on both ends. Returns the drawn cover size.
  */
 export function wrappedCover(ctx, entry, img, { y, maxH, right, bottom }) {
   const { work, rating, liked } = entry;
   const o = OBI[work.kind];
   const label = KIND_LABEL[work.kind];
+  const x = columnX(work.kind);        // in line with the name of the app and the title
   if (work.kind === 'album') {
-    const x = BAND_W - 34;             // the band covers the sleeve's edge
     const size = coverSize(work, img, right - x, maxH);
     drawCover(ctx, work, img, x, y, size.w, size.h);
     ctx.fillStyle = o.bg; ctx.fillRect(0, 0, BAND_W, CARD_H);
@@ -179,7 +180,6 @@ export function wrappedCover(ctx, entry, img, { y, maxH, right, bottom }) {
     ctx.restore();
     return size;
   }
-  const x = columnX(work.kind);
   const size = coverSize(work, img, rating == null ? right - x : right - x - 330, maxH);
   drawCover(ctx, work, img, x, y, size.w, size.h);
   const bh = rating == null ? 92 : Math.min(BAND_H, Math.round(size.h * 0.32));

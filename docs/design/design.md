@@ -153,3 +153,4 @@ Setiap langkah ditutup dengan tes otomatis, pemeriksaan di browser, commit, dan 
 - **2026-12-27, Langkah 3 (rating lagu):** Album yang sudah tersimpan beserta lagunya tidak diperbarui dari iTunes. Detail: [Langkah 3](../implementation/step-03-tracks.md).
 - **2026-12-27, Langkah 4 (kartu dan List):** Podium Cinescope diganti rak sampul, dan review di kartu Story dipotong bila tidak muat. Detail: [Langkah 4](../implementation/step-04-share.md).
 - **2026-12-27, Langkah 5 (kelengkapan):** Pengaturan dibuka dari ikon di kanan atas, bukan tab. Sampul yang pernah tampil disimpan untuk dipakai tanpa internet. Detail: [Langkah 5](../implementation/step-05-complete.md).
+- **2026-12-27, versi 1.0.2:** Di kartu Story dan slide pembuka album, sampul tidak lagi terselip di bawah obi. Tepi kirinya sejajar dengan tulisan Sampul dan judul album.
