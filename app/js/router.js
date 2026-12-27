@@ -10,6 +10,8 @@ const ROUTES = [
   { name: 'story', re: new RegExp(`^/catatan/(${UUID})/story/?$`), keys: ['entryId'] },
   { name: 'longReview', re: new RegExp(`^/catatan/(${UUID})/ulasan/?$`), keys: ['entryId'] },
   { name: 'slides', re: new RegExp(`^/catatan/(${UUID})/ulasan/slide/?$`), keys: ['entryId'] },
+  { name: 'stats', re: /^\/statistik\/?$/ },
+  { name: 'settings', re: /^\/pengaturan\/?$/ },
   { name: 'lists', re: /^\/list\/?$/ },
   { name: 'listStory', re: new RegExp(`^/list/(${UUID})/story/?$`), keys: ['listId'] },
   { name: 'list', re: new RegExp(`^/list/(${UUID})/?$`), keys: ['listId'] },
@@ -47,6 +49,8 @@ export function href(name, params = {}) {
     case 'story': return `#/catatan/${params.entryId}/story`;
     case 'longReview': return `#/catatan/${params.entryId}/ulasan`;
     case 'slides': return `#/catatan/${params.entryId}/ulasan/slide`;
+    case 'stats': return '#/statistik';
+    case 'settings': return '#/pengaturan';
     case 'lists': return '#/list';
     case 'list': return `#/list/${params.listId}`;
     case 'listStory': return `#/list/${params.listId}/story`;

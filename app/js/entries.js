@@ -6,6 +6,7 @@ import {
   filterEntries, paginate, averageRating, todayLocal,
   } from './logic/rules.js';
 import { candidates } from './logic/ranking.js';
+import { computeStats } from './logic/stats.js';
 import { cleanTrackRatings } from './logic/tracks.js';
 import { normalizeTitle, seriesId, TITLE_KINDS, withVolume } from './logic/titles.js';
 
@@ -326,6 +327,12 @@ export async function usedKinds() {
 export async function listCandidates() {
   const c = await load();
   return candidates([...c.entries.values()]).map(x => ({ ...x, work: c.titles.get(x.titleId) })).filter(x => x.work);
+}
+
+/** Statistics over all entries, or one year and/or kind (see logic/stats.js). */
+export async function stats(opts) {
+  const c = await load();
+  return computeStats([...c.entries.values()], c.titles, opts);
 }
 
 /** Counts for the settings/health view. */

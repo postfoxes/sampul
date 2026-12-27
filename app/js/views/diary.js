@@ -3,6 +3,7 @@ import { h, icon, mount } from '../dom.js';
 import { href } from '../router.js';
 import * as entries from '../entries.js';
 import { cover } from './cover.js';
+import { reminderBanner } from './banner.js';
 import { formatMonth, heart, repeatLabel, statusLabel } from './ui.js';
 import { formatRating, STATUSES } from '../logic/rules.js';
 import { creatorLine, displayTitle, KIND_LABEL } from '../logic/titles.js';
@@ -55,6 +56,12 @@ function groupByMonth(items) {
     groups.at(-1).items.push(e);
   }
   return groups;
+}
+
+/** Open the diary on one year and kind (from Statistik), dropping other filters. */
+export function diaryForYear(year, kind = '') {
+  state.filter = { q: '', kind, status: '', rating: '', year: String(year), liked: false };
+  state.pages = 1; state.scrollY = 0;
 }
 
 export function diaryView() {
@@ -149,6 +156,7 @@ export function diaryView() {
   io.observe(sentinel);
 
   const root = h('div', null,
+    reminderBanner(),
     filters,
     summary, list, more, sentinel);
 
