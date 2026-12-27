@@ -1,0 +1,49 @@
+// App entry: builds the shell and renders the view for the current route.
+import { h, mount, icon } from './dom.js';
+import { startRouter, href } from './router.js';
+import { APP_VERSION } from '../version.js';
+import { installGlobalHandlers } from './errorlog.js';
+import { diaryView } from './views/diary.js';
+import { addView } from './views/add.js';
+import { newEntryView, editEntryView } from './views/editor.js';
+import { entryDetailView, titleView } from './views/detail.js';
+import { manualNewView, titleEditView } from './views/manual.js';
+
+installGlobalHandlers();
+
+const views = {
+  diary: diaryView, add: addView, entryNew: newEntryView, entryEdit: editEntryView, entryDetail: entryDetailView,
+  title: titleView, titleEdit: titleEditView, manualNew: manualNewView,
+};
+const TABS = [
+  { name: 'diary', label: 'Diary', icon: 'diary', match: ['diary', 'entryDetail', 'entryEdit', 'title', 'titleEdit'] },
+  { name: 'add', label: 'Tambah', icon: 'plus', match: ['add', 'entryNew', 'manualNew'] },
+];
+
+const titleEl = h('h1', { class: 'bar-title' });
+const mark = h('a', { class: 'bar-mark', href: href('diary'), 'aria-label': 'Sampul, ke Diary' }, 'Sampul');
+const backBtn = h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Kembali', onclick: () => (history.length > 1 ? history.back() : (location.hash = href('diary'))) }, icon('back'));
+const main = h('main', { id: 'view', tabindex: '-1' });
+const tabLinks = TABS.map(t => h('a', { href: href(t.name), class: 'tab', dataset: { tab: t.name } }, icon(t.icon), h('span', null, t.label)));
+
+document.body.replaceChildren(
+  h('header', { class: 'bar' }, backBtn, mark, titleEl),
+  main,
+  h('nav', { class: 'tabs', 'aria-label': 'Navigasi utama' }, tabLinks),
+);
+document.documentElement.dataset.version = APP_VERSION;
+
+startRouter(route => {
+  const view = views[route.name](route.params);
+  titleEl.textContent = view.title;
+  document.title = `${view.title} · Sampul`;
+  backBtn.hidden = !view.back;
+  mark.hidden = Boolean(view.back);
+  const active = TABS.find(t => t.match.includes(route.name));
+  for (const a of tabLinks) {
+    if (a.dataset.tab === active?.name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  mount(main, view.body);
+  main.focus({ preventScroll: true });
+  scrollTo(0, 0);
+});

@@ -1,0 +1,148 @@
+// Pure rules for entries and title snapshots: no DOM, no IndexedDB, so they run in Node tests.
+// Fields and rules: docs/design/design.md, "Data".
+import { AppError, ErrorCode } from '../errors.js';
+import { displayTitle, isTitleId } from './titles.js';
+
+export const STATUSES = Object.freeze(['completed', 'ongoing', 'dropped']);
+export const REVIEW_MAX = 10_000;
+export const SNAPSHOT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Local calendar date as YYYY-MM-DD (never UTC). */
+export function todayLocal(now = new Date()) {
+  const p = n => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+/** True when s is a real calendar date written as YYYY-MM-DD. */
+export function isIsoDate(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+/**
+ * Rating is stored as integer tenths, 10–100, so 6,1 is stored as 61 (no float rounding errors).
+ * The user sees a 1,0–10,0 score with one decimal (Podiums-style).
+ */
+export const RATING_MIN = 10;
+export const RATING_MAX = 100;
+export const ratingToScore = r => (r == null ? null : r / 10);
+/** 61 → "6,1"; null → "–". */
+export const formatRating = r => (r == null ? '–' : (r / 10).toFixed(1).replace('.', ','));
+
+/**
+ * Validate and normalize the user-editable part of an entry.
+ * @param {Record<string, any>} input
+ * @param {{ today?: string, partial?: boolean }} [opts] partial: only validate keys present (for update)
+ * @returns {Record<string, any>} normalized fields
+ * @throws {AppError} VALIDATION_FAILED with details.fields = { field: reason }
+ */
+export function validateEntryInput(input, { today = todayLocal(), partial = false } = {}) {
+  const src = input || {};
+  const has = k => !partial || Object.prototype.hasOwnProperty.call(src, k);
+  const out = {};
+  const fields = {};
+
+  if (has('titleId')) {
+    if (isTitleId(src.titleId)) out.titleId = src.titleId;
+    else fields.titleId = 'kunci judul tidak valid';
+  }
+  if (has('rating')) {
+    if (src.rating == null) out.rating = null;
+    else if (Number.isInteger(src.rating) && src.rating >= RATING_MIN && src.rating <= RATING_MAX) out.rating = src.rating;
+    else fields.rating = 'harus kosong atau 1,0–10,0';
+  }
+  if (has('status')) {
+    if (STATUSES.includes(src.status)) out.status = src.status;
+    else fields.status = `harus salah satu dari ${STATUSES.join(', ')}`;
+  }
+  if (has('finishedOn')) {
+    if (!isIsoDate(src.finishedOn)) fields.finishedOn = 'harus tanggal YYYY-MM-DD';
+    else if (src.finishedOn > today) fields.finishedOn = 'tidak boleh di masa depan';
+    else out.finishedOn = src.finishedOn;
+  }
+  for (const k of ['liked', 'repeat', 'spoiler']) {
+    if (!has(k)) continue;
+    if (src[k] == null && k !== 'repeat') out[k] = false;
+    else if (src[k] == null) { /* repeat decided by caller */ }
+    else if (typeof src[k] === 'boolean') out[k] = src[k];
+    else fields[k] = 'harus true/false';
+  }
+  if (has('review')) {
+    const review = src.review == null ? '' : src.review;
+    if (typeof review !== 'string') fields.review = 'harus teks';
+    else if (review.length > REVIEW_MAX) fields.review = `maksimal ${REVIEW_MAX} karakter`;
+    else out.review = review.trim();
+  }
+
+  if (Object.keys(fields).length) throw new AppError(ErrorCode.VALIDATION_FAILED, undefined, { fields });
+  // Spoiler only makes sense with a review.
+  if ('review' in out && out.review === '') out.spoiler = false;
+  return out;
+}
+
+/** Should the stored snapshot be replaced by the incoming one? (newer data, or stored one is stale) */
+export function shouldReplaceTitle(stored, incoming, now = Date.now()) {
+  if (!stored) return true;
+  if (incoming.fetchedAt > stored.fetchedAt) return true;
+  return now - stored.fetchedAt > SNAPSHOT_MAX_AGE_MS && incoming.fetchedAt >= stored.fetchedAt;
+}
+
+/** Diary order: finishedOn desc, then createdAt desc. */
+export function compareDiary(a, b) {
+  if (a.finishedOn !== b.finishedOn) return a.finishedOn < b.finishedOn ? 1 : -1;
+  return b.createdAt - a.createdAt;
+}
+
+// Lower-cased searchable title and creators per title snapshot (snapshots are replaced, never mutated).
+const haystacks = new WeakMap();
+function haystack(work) {
+  if (!work) return '';
+  let s = haystacks.get(work);
+  if (s == null) {
+    const t = work.title || {};
+    s = [displayTitle(work), t.english, t.native, ...(work.creators || []).map(p => p.name)].filter(Boolean).join(' ').toLowerCase();
+    haystacks.set(work, s);
+  }
+  return s;
+}
+
+/**
+ * Filter entries for the diary.
+ * @param {Array<object>} entries
+ * @param {Map<string, object>} titleById
+ * @param {{ q?: string, status?: string, ratingMin?: number, ratingMax?: number, unrated?: boolean, year?: number, liked?: boolean, kind?: string }} [filter]
+ */
+export function filterEntries(entries, titleById, filter = {}) {
+  const q = (filter.q || '').trim().toLowerCase();
+  return entries.filter(e => {
+    if (filter.status && e.status !== filter.status) return false;
+    if (filter.liked && !e.liked) return false;
+    if (filter.kind && titleById.get(e.titleId)?.kind !== filter.kind) return false;
+    if (filter.unrated && e.rating != null) return false;
+    if (filter.year && !e.finishedOn.startsWith(String(filter.year))) return false;
+    if (filter.ratingMin != null && (e.rating == null || e.rating < filter.ratingMin)) return false;
+    if (filter.ratingMax != null && (e.rating == null || e.rating > filter.ratingMax)) return false;
+    if (q) {
+      if (!haystack(titleById.get(e.titleId)).includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+/** Offset pagination with totals. */
+export function paginate(items, page = 1, limit = 100) {
+  const l = Math.max(1, Math.min(500, Math.floor(limit) || 100));
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / l));
+  const p = Math.max(1, Math.floor(page) || 1);
+  return { items: items.slice((p - 1) * l, p * l), page: p, limit: l, total, totalPages };
+}
+
+/** Average rating of rated entries in tenths, rounded to a whole tenth (so it formats as 6,1), or null. */
+export function averageRating(entries) {
+  const rated = entries.filter(e => e.rating != null);
+  if (!rated.length) return null;
+  return Math.round(rated.reduce((s, e) => s + e.rating, 0) / rated.length);
+}
