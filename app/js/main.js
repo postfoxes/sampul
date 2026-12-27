@@ -7,6 +7,10 @@ import { diaryView } from './views/diary.js';
 import { searchView } from './views/search.js';
 import { newEntryView, editEntryView } from './views/editor.js';
 import { entryDetailView, titleView } from './views/detail.js';
+import { listsView, listView } from './views/lists.js';
+import { longReviewView } from './views/longreview.js';
+import { slidesView } from './views/slides.js';
+import { listStoryView, storyView } from './views/story.js';
 import { manualNewView, titleEditView } from './views/manual.js';
 
 installGlobalHandlers();
@@ -14,10 +18,12 @@ installGlobalHandlers();
 const views = {
   diary: diaryView, search: searchView, entryNew: newEntryView, entryEdit: editEntryView, entryDetail: entryDetailView,
   title: titleView, titleEdit: titleEditView, manualNew: manualNewView,
+  story: storyView, longReview: longReviewView, slides: slidesView, lists: listsView, list: listView, listStory: listStoryView,
 };
 const TABS = [
-  { name: 'diary', label: 'Diary', icon: 'diary', match: ['diary', 'entryDetail', 'entryEdit', 'title', 'titleEdit'] },
+  { name: 'diary', label: 'Diary', icon: 'diary', match: ['diary', 'entryDetail', 'entryEdit', 'title', 'titleEdit', 'story', 'longReview', 'slides'] },
   { name: 'search', label: 'Cari', icon: 'search', match: ['search', 'entryNew', 'manualNew'] },
+  { name: 'lists', label: 'List', icon: 'list', match: ['lists', 'list', 'listStory'] },
 ];
 
 const titleEl = h('h1', { class: 'bar-title' });

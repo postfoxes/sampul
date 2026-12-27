@@ -7,6 +7,7 @@ import { confirmDialog, formatDate, heart, repeatLabel, score, statusLabel, toas
 import { creatorLine, displayTitle, factLine, otherTitle, seriesId, sourceLink } from '../logic/titles.js';
 import { formatRating } from '../logic/rules.js';
 import { mergeTrackRatings } from '../logic/tracks.js';
+import * as longReviews from '../longreviews.js';
 import { trackList } from './tracks.js';
 
 function hero(work, rating) {
@@ -64,12 +65,14 @@ const missing = err => h('section', { class: 'empty' }, h('h2', null, 'Tidak dit
 
 export function entryDetailView({ entryId }) {
   const body = h('div');
-  entries.get(entryId).then(e => mount(body,
+  Promise.all([entries.get(entryId), longReviews.has(entryId)]).then(([e, hasLong]) => mount(body,
     hero(e.work, e.rating),
     h('div', { class: 'verdict' }, score(e.rating, { size: 'lg' }), marks(e, e.work.kind), h('span', { class: 'when' }, formatDate(e.finishedOn))),
     reviewBlock(e),
     h('div', { class: 'actions' },
       h('a', { class: 'btn', href: href('entryEdit', { entryId }) }, icon('edit'), 'Ubah'),
+      h('a', { class: 'btn btn-ghost', href: href('story', { entryId }) }, icon('share'), 'Kartu Story'),
+      h('a', { class: 'btn btn-ghost', href: href('longReview', { entryId }) }, icon('slides'), hasLong ? 'Lanjutkan ulasan' : 'Tulis ulasan panjang'),
       h('a', { class: 'btn btn-ghost', href: href('title', { titleId: e.titleId }) }, 'Semua catatan'),
       h('button', { class: 'link-btn link-danger', type: 'button', onclick: () => deleteEntry(e).catch(err => toast(err.message)) }, icon('trash'), 'Hapus')),
     trackList(e.work, e.trackRatings, { entryId }),
@@ -88,7 +91,7 @@ export function titleView({ titleId }) {
       h('a', { class: 'entry-row', href: href('entryDetail', { entryId: e.id }) },
         h('span', { class: 'entry-date' }, formatDate(e.finishedOn)), score(e.rating), marks(e, work.kind))))),
     h('div', { class: 'actions' },
-      h('a', { class: 'btn', href: href('entryNew', { titleId }) }, icon('plus'), list.length ? 'Catat lagi' : 'Catat seri ini'),
+      h('a', { class: 'btn', href: href('entryNew', { titleId }) }, icon('plus'), list.length ? 'Catat lagi' : volumes.length ? 'Catat seri ini' : 'Catat'),
       seriesId(work.id) !== work.id && h('a', { class: 'btn btn-ghost', href: href('title', { titleId: seriesId(work.id) }) }, 'Lihat seri'),
       list.length > 0 && entries.canEditTitle(work) && h('a', { class: 'btn btn-ghost', href: href('titleEdit', { titleId }) }, icon('edit'), 'Ubah judul')),
     volumeList(volumes, volumesAvg),

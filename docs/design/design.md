@@ -151,3 +151,4 @@ Setiap langkah ditutup dengan tes otomatis, pemeriksaan di browser, commit, dan 
 - **2026-12-27, Langkah 1 (huruf):** app sementara memakai Archivo dari Cinescope. Bricolage Grotesque belum ada di komputer dan perlu diunduh dengan izin user.
 - **2026-12-27, Langkah 2 (pencarian):** Comic dicari dengan saringan subjek, ISBN juga berlaku untuk manga, dan judul dari Open Library bisa diperbaiki. Detail: [Langkah 2](../implementation/step-02-search.md).
 - **2026-12-27, Langkah 3 (rating lagu):** Album yang sudah tersimpan beserta lagunya tidak diperbarui dari iTunes. Detail: [Langkah 3](../implementation/step-03-tracks.md).
+- **2026-12-27, Langkah 4 (kartu dan List):** Podium Cinescope diganti rak sampul, dan review di kartu Story dipotong bila tidak muat. Detail: [Langkah 4](../implementation/step-04-share.md).

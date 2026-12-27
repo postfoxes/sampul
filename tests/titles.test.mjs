@@ -78,7 +78,8 @@ test('display lines', () => {
 });
 
 test('routes round-trip and bad addresses open the diary', () => {
-  for (const [name, params] of [['diary', {}], ['search', {}], ['entryNew', { titleId: 'ol-comic:OL5W:v2' }], ['entryDetail', { entryId: UUID }],
+  for (const [name, params] of [['diary', {}], ['search', {}], ['lists', {}], ['list', { listId: '00000000-0000-4000-8000-000000000001' }], ['listStory', { listId: '00000000-0000-4000-8000-000000000001' }],
+    ['story', { entryId: '00000000-0000-4000-8000-000000000001' }], ['longReview', { entryId: '00000000-0000-4000-8000-000000000001' }], ['slides', { entryId: '00000000-0000-4000-8000-000000000001' }], ['entryNew', { titleId: 'ol-comic:OL5W:v2' }], ['entryDetail', { entryId: UUID }],
     ['entryEdit', { entryId: UUID }], ['title', { titleId: MANUAL }], ['titleEdit', { titleId: MANUAL }], ['manualNew', { kind: 'album' }]]) {
     assert.deepEqual(parseRoute(href(name, params)), { name, params, redirected: false });
   }

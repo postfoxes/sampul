@@ -5,6 +5,7 @@ import {
   validateEntryInput, shouldReplaceTitle, compareDiary,
   filterEntries, paginate, averageRating, todayLocal,
   } from './logic/rules.js';
+import { candidates } from './logic/ranking.js';
 import { cleanTrackRatings } from './logic/tracks.js';
 import { normalizeTitle, seriesId, TITLE_KINDS, withVolume } from './logic/titles.js';
 
@@ -319,6 +320,12 @@ export async function usedKinds() {
   const present = new Set();
   for (const e of c.entries.values()) { const k = c.titles.get(e.titleId)?.kind; if (k) present.add(k); }
   return TITLE_KINDS.filter(k => present.has(k));
+}
+
+/** Titles that can go on a list, with their latest rating, best first. */
+export async function listCandidates() {
+  const c = await load();
+  return candidates([...c.entries.values()]).map(x => ({ ...x, work: c.titles.get(x.titleId) })).filter(x => x.work);
 }
 
 /** Counts for the settings/health view. */

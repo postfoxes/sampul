@@ -7,6 +7,12 @@ const ROUTES = [
   { name: 'search', re: /^\/cari\/?$/ },
   { name: 'entryNew', re: new RegExp(`^/catatan/baru/(${TITLE_ID_PATTERN})/?$`), keys: ['titleId'] },
   { name: 'entryEdit', re: new RegExp(`^/catatan/(${UUID})/ubah/?$`), keys: ['entryId'] },
+  { name: 'story', re: new RegExp(`^/catatan/(${UUID})/story/?$`), keys: ['entryId'] },
+  { name: 'longReview', re: new RegExp(`^/catatan/(${UUID})/ulasan/?$`), keys: ['entryId'] },
+  { name: 'slides', re: new RegExp(`^/catatan/(${UUID})/ulasan/slide/?$`), keys: ['entryId'] },
+  { name: 'lists', re: /^\/list\/?$/ },
+  { name: 'listStory', re: new RegExp(`^/list/(${UUID})/story/?$`), keys: ['listId'] },
+  { name: 'list', re: new RegExp(`^/list/(${UUID})/?$`), keys: ['listId'] },
   { name: 'entryDetail', re: new RegExp(`^/catatan/(${UUID})/?$`), keys: ['entryId'] },
   { name: 'manualNew', re: new RegExp(`^/judul/baru/(${TITLE_KINDS.join('|')})/?$`), keys: ['kind'] },
   { name: 'titleEdit', re: new RegExp(`^/judul/(${TITLE_ID_PATTERN})/ubah/?$`), keys: ['titleId'] },
@@ -38,6 +44,12 @@ export function href(name, params = {}) {
     case 'entryNew': return `#/catatan/baru/${params.titleId}`;
     case 'entryDetail': return `#/catatan/${params.entryId}`;
     case 'entryEdit': return `#/catatan/${params.entryId}/ubah`;
+    case 'story': return `#/catatan/${params.entryId}/story`;
+    case 'longReview': return `#/catatan/${params.entryId}/ulasan`;
+    case 'slides': return `#/catatan/${params.entryId}/ulasan/slide`;
+    case 'lists': return '#/list';
+    case 'list': return `#/list/${params.listId}`;
+    case 'listStory': return `#/list/${params.listId}/story`;
     case 'title': return `#/judul/${params.titleId}`;
     case 'titleEdit': return `#/judul/${params.titleId}/ubah`;
     case 'manualNew': return `#/judul/baru/${params.kind}`;
