@@ -31,7 +31,7 @@ Nama "Sampul" dipilih karena buku, manga, comic, dan album sama-sama punya sampu
 | F10 | Statistik per jenis, tahun, rating, dan genre | Disesuaikan |
 | F11 | Backup dan impor JSON, bisa dipasang sebagai PWA, dan diary terbuka tanpa internet | Cinescope |
 
-**Belum termasuk:** akun dan sinkronisasi, daftar "ingin dibaca/didengar", progres halaman, pemutar musik, dan kiriman ke blog. Kontrak data blog saat ini hanya mengenal anime, film, dan series, jadi perlu diubah lebih dulu di repo blog.
+**Belum termasuk:** akun dan sinkronisasi, daftar "ingin dibaca/didengar", progres halaman, dan pemutar musik.
 
 ## Sumber data
 
@@ -154,3 +154,4 @@ Setiap langkah ditutup dengan tes otomatis, pemeriksaan di browser, commit, dan 
 - **2026-12-27, Langkah 4 (kartu dan List):** Podium Cinescope diganti rak sampul, dan review di kartu Story dipotong bila tidak muat. Detail: [Langkah 4](../implementation/step-04-share.md).
 - **2026-12-27, Langkah 5 (kelengkapan):** Pengaturan dibuka dari ikon di kanan atas, bukan tab. Sampul yang pernah tampil disimpan untuk dipakai tanpa internet. Detail: [Langkah 5](../implementation/step-05-complete.md).
 - **2026-12-27, versi 1.0.2:** Di kartu Story dan slide pembuka album, sampul tidak lagi terselip di bawah obi. Tepi kirinya sejajar dengan tulisan Sampul dan judul album.
+- **2026-12-28, versi 1.1.0:** Review dan List bisa dikirim ke blog. Permintaan ke `api.github.com` hanya terjadi bila blog dihubungkan. Detail: [Langkah 7](../implementation/step-07-blog.md).

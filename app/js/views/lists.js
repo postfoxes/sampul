@@ -9,6 +9,8 @@ import { KINDS, KIND_LABEL as LIST_KIND, LIST_MAX, LIST_TITLE_MAX, moveItem } fr
 import { creatorLine, displayTitle, KIND_LABEL, TITLE_KINDS } from '../logic/titles.js';
 import { cover } from './cover.js';
 import { confirmDialog, score, toast } from './ui.js';
+import { listBlogSection } from './blog.js';
+import { listState } from '../blog.js';
 
 // ---------- all lists ----------
 
@@ -81,6 +83,7 @@ export function listView({ listId }) {
   let known = [];
   const works = new Map();
   let ratings = new Map();
+  let blogBlock = null;
   let saving = Promise.resolve();
 
   const name = h('input', { id: 'l-title', class: 'input list-name', maxlength: LIST_TITLE_MAX, autocomplete: 'off' });
@@ -168,6 +171,7 @@ export function listView({ listId }) {
     hint.textContent = !rec.items.length ? (known.length ? 'List ini masih kosong.' : 'Catat satu judul dulu, lalu tambahkan ke sini.')
       : rec.items.length > 1 ? 'Seret titik-titik di kiri untuk mengubah urutan. Perubahan langsung tersimpan.' : 'Perubahan langsung tersimpan.';
     story.hidden = !rec.items.length;
+    blogBlock?.update();
   }
 
   const add = h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => pickTitles(known, id => rec.items.includes(id), id => {
@@ -183,7 +187,7 @@ export function listView({ listId }) {
   kinds.addEventListener('change', ev => commit({ kind: ev.target.value }));
 
   const del = h('button', { class: 'link-btn link-danger', type: 'button', onclick: async () => {
-    if (!await confirmDialog({ title: `Hapus list "${rec.title}"?`, text: 'Catatan di Diary tidak ikut terhapus.', confirmLabel: 'Hapus', danger: true })) return;
+    if (!await confirmDialog({ title: `Hapus list "${rec.title}"?`, text: `Catatan di Diary tidak ikut terhapus.${listState(listId) ? ' Data list ini ada di blog dan tetap publik. Tarik dulu dari blog bila tidak ingin begitu.' : ''}`, confirmLabel: 'Hapus', danger: true })) return;
     try {
       clearTimeout(timer);
       await saving;
@@ -199,10 +203,11 @@ export function listView({ listId }) {
     ratings = new Map(known.map(k => [k.titleId, k.rating]));
     for (const id of rec.items) works.set(id, await entries.getTitle(id));
     name.value = rec.title;
+    blogBlock = listBlogSection(() => ({ list: rec, titleById: works, sourceById: new Map(known.map(k => [k.titleId, k])) }), saveName);
     add.hidden = !known.length;
     mount(body,
       h('div', { class: 'field' }, h('label', { for: 'l-title', class: 'field-label' }, 'Nama list'), name),
-      kinds, h('div', { class: 'slots-box' }, slots, hint, live), h('div', { class: 'actions' }, add, story, del));
+      kinds, h('div', { class: 'slots-box' }, slots, hint, live), h('div', { class: 'actions' }, add, story, del), blogBlock.el);
     draw();
     addEventListener('hashchange', () => { clearTimeout(timer); saveName(); }, { once: true });
   })().catch(err => mount(body, h('section', { class: 'empty' }, h('h2', null, 'List tidak ditemukan'), h('p', null, err.message),

@@ -4,6 +4,7 @@ import * as backup from '../backup.js';
 import { canShareFiles, shareFile, download } from '../share.js';
 import { listErrors, clearErrors, errorsAsText, logError, LOG_MAX } from '../errorlog.js';
 import { confirmDialog, toast } from './ui.js';
+import { blogSettings } from './blog.js';
 import { getAuthor, setAuthor, AUTHOR_MAX } from '../prefs.js';
 import { pwaState, onPwaChange, promptInstall, checkForUpdate, applyUpdate, isIos } from '../pwa.js';
 
@@ -216,6 +217,7 @@ export function settingsView() {
     section('Kartu dan slide',
       h('div', { class: 'field' }, h('label', { for: 'set-author', class: 'field-label' }, 'Namamu di kartu'), author),
       h('p', { class: 'note' }, 'Boleh kosong. Nama tidak ikut masuk backup.')),
+    section('Blog', blogSettings()),
     section('Aplikasi', installBox, health, updateBtn, updateMsg),
     section('Laporan error', errBox));
 

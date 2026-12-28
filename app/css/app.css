@@ -353,6 +353,7 @@ details > summary { display: flex; align-items: center; min-height: 44px; width:
 .dialog { width: min(92vw, 380px); padding: 24px; border: 0; border-radius: 8px; background: var(--raised); color: var(--ink); }
 .dialog::backdrop { background: rgb(0 0 0 / .55); }
 .dialog h2 { margin-bottom: 20px; font-size: 21px; }
+.dialog > p { margin-bottom: 20px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -396,6 +397,15 @@ a.st-bar-row:hover .st-bar-name { text-decoration: underline; text-underline-off
 .set-preview { display: grid; gap: 14px; padding: 16px; background: var(--raised); border-radius: 6px; }
 .set-file { display: grid; overflow-wrap: anywhere; }
 .set-file span, .set-skipped { color: var(--mute); font-size: 14px; overflow-wrap: anywhere; }
+.set-blog { display: grid; gap: 16px; }
+.set-steps { display: grid; gap: 8px; padding-left: 20px; list-style: decimal; }
+.set-more summary { min-height: 44px; padding-block: 10px; font-weight: 600; cursor: pointer; }
+.blog { display: grid; gap: 14px; margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--rule); }
+.blog h2 { font-size: 21px; }
+.blog-body { display: grid; gap: 14px; justify-items: start; }
+.blog-body .actions, .set-blog .actions { margin: 0; }
+.blog-list li { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid var(--rule); }
+.blog-item { display: grid; gap: 2px; padding: 8px 0; overflow-wrap: anywhere; }
 .set-errors ol { display: grid; gap: 10px; margin-top: 10px; font-size: 14px; overflow-wrap: anywhere; }
 .set-errors .actions { margin-top: 16px; }
 

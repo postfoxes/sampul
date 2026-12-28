@@ -9,6 +9,8 @@ import { formatRating } from '../logic/rules.js';
 import { mergeTrackRatings } from '../logic/tracks.js';
 import * as longReviews from '../longreviews.js';
 import { trackList } from './tracks.js';
+import { blogSection } from './blog.js';
+import * as blog from '../blog.js';
 
 function hero(work, rating) {
   const link = sourceLink(work);
@@ -51,7 +53,7 @@ function volumeList(volumes, avg) {
 }
 
 async function deleteEntry(e) {
-  if (!await confirmDialog({ title: 'Hapus catatan ini?', confirmLabel: 'Hapus', danger: true })) return;
+  if (!await confirmDialog({ title: 'Hapus catatan ini?', text: blog.stateOf(e) ? 'Data review ini ada di blog dan tetap publik. Tarik dulu dari blog bila tidak ingin begitu.' : null, confirmLabel: 'Hapus', danger: true })) return;
   const { undo } = await entries.remove(e.id);
   location.replace(href('diary'));
   toast('Catatan dihapus.', {
@@ -76,6 +78,7 @@ export function entryDetailView({ entryId }) {
       h('a', { class: 'btn btn-ghost', href: href('title', { titleId: e.titleId }) }, 'Semua catatan'),
       h('button', { class: 'link-btn link-danger', type: 'button', onclick: () => deleteEntry(e).catch(err => toast(err.message)) }, icon('trash'), 'Hapus')),
     trackList(e.work, e.trackRatings, { entryId }),
+    blogSection(e),
   )).catch(err => mount(body, missing(err)));
   return { title: 'Catatan', back: true, body };
 }

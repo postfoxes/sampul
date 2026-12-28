@@ -23,12 +23,15 @@ export function routeShape(hash = location.hash) {
     .slice(0, 60);
 }
 
+/** Never keep a token in the log, whatever an error message carries. */
+export const redact = s => s.replace(/Bearer\s+\S+/gi, 'Bearer [token]').replace(/github_pat_\w+/g, '[token]');
+
 export function logError(err, { where } = {}) {
   try {
     const item = {
       at: new Date().toISOString(),
       code: typeof err?.code === 'string' ? err.code.slice(0, 40) : (err?.name || 'Error').slice(0, 40),
-      message: String(err?.message ?? err).slice(0, MSG_MAX),
+      message: redact(String(err?.message ?? err)).slice(0, MSG_MAX),
       route: routeShape(),
       where: where ? String(where).slice(0, 40) : undefined,
       version: APP_VERSION,

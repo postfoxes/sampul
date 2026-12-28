@@ -126,7 +126,8 @@ export function countLabel(works) {
   return `${works.length} ${kinds.size === 1 ? KIND_LABEL[[...kinds][0]].toLowerCase() : 'judul'}`;
 }
 
-const slug = (text, fallback) => String(text ?? '')
+/** Text for file names and page addresses: a-z, 0-9 and single hyphens, at most 40. */
+export const slug = (text, fallback) => String(text ?? '')
   .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
   .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
   .slice(0, 40).replace(/-+$/, '') || fallback;
