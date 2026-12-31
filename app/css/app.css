@@ -324,8 +324,8 @@ details > summary { display: flex; align-items: center; min-height: 44px; width:
 .lr-own-body { display: grid; grid-template-columns: 1fr 108px; gap: 14px; align-items: start; }
 .lr-own-text { display: grid; gap: 8px; }
 .lr-own-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; font-size: 14px; color: var(--mute); }
-.lr-thumb { display: block; width: 108px; height: 192px; border-radius: 4px; background: var(--press); }
-@media (max-width: 400px) { .lr-own-body { grid-template-columns: 1fr 84px; } .lr-thumb { width: 84px; height: 149px; } }
+.lr-thumb { display: block; width: 108px; height: auto; border-radius: 4px; background: var(--press); }
+@media (max-width: 400px) { .lr-own-body { grid-template-columns: 1fr 84px; } .lr-thumb { width: 84px; } }
 
 /* ---------- Story card and slides ---------- */
 .story { display: grid; gap: 24px; justify-items: center; }
@@ -342,7 +342,7 @@ details > summary { display: flex; align-items: center; min-height: 44px; width:
 .slides { display: grid; gap: 24px; }
 .slides-strip { display: grid; grid-auto-flow: column; grid-auto-columns: min(70%, 260px); gap: 14px; margin: 0 -20px; padding: 4px 20px 14px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 20px; overscroll-behavior-x: contain; }
 .slide { display: grid; gap: 6px; margin: 0; scroll-snap-align: start; }
-.slide-img { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 6px; background: var(--press); }
+.slide-img { display: block; width: 100%; height: auto; border-radius: 6px; background: var(--press); }
 .slide figcaption { font-size: 14px; color: var(--mute); font-variant-numeric: tabular-nums; }
 
 /* ---------- Toast and dialog ---------- */

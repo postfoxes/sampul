@@ -10,7 +10,7 @@ const album = normalizeTitle({ id: 'itunes:1097861387', title: { main: 'OK Compu
 const picture = `data:image/jpeg;base64,${'A'.repeat(400)}`;
 const manual = normalizeTitle({ id: `manual:${uid(9)}`, kind: 'comic', title: { main: 'Si Buta' }, cover: { medium: picture, large: picture } }, 1000);
 const entry = (n, work, extra = {}) => ({ id: uid(n), titleId: work.id, rating: 80, status: 'completed', finishedOn: '2026-12-01', liked: false, repeat: false, review: 'Bagus.', spoiler: false, ...(work.kind === 'album' ? { trackRatings: {} } : {}), createdAt: 5000, updatedAt: 5000, ...extra });
-const long = n => ({ entryId: uid(n), mode: 'sections', hook: 'Pembuka', pullQuote: '', theme: 'dark', sections: [{ id: 's1', title: 'Cerita', body: 'Isi.', rating: 90, spoiler: false }], slides: [], createdAt: 6000, updatedAt: 6000 });
+const long = n => ({ entryId: uid(n), mode: 'sections', hook: 'Pembuka', pullQuote: '', theme: 'dark', ratio: '3:4', sections: [{ id: 's1', title: 'Cerita', body: 'Isi.', rating: 90, spoiler: false }], slides: [], createdAt: 6000, updatedAt: 6000 });
 const list = (n, items) => ({ id: uid(n), title: 'Terbaik', kind: 'ranked', items, createdAt: 7000, updatedAt: 7000 });
 const file = (data, extra = {}) => JSON.stringify({ format: BACKUP_FORMAT, schemaVersion: 1, appVersion: '0.5.0', exportedAt: '2026-12-27T09:00:00+07:00', data, ...extra });
 const parse = text => parseBackup(text, { schemaVersion: 1, today: TODAY });
