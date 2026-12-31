@@ -22,18 +22,24 @@ export const SECTION_TITLES = Object.freeze({
   album: ['Musik', 'Vokal', 'Lirik', 'Kesimpulan'],
 });
 
-// Slide geometry (1080×1920). TikTok covers the top tabs, the right-hand buttons and the caption at the bottom.
-export const SLIDE_W = 1080;
-export const SLIDE_H = 1920;
-export const TT_SAFE_TOP = 220;
-export const TT_SAFE_BOTTOM = 500;
-export const TT_SAFE_RIGHT = 160;
+// Slide geometry. Text stays between `top` and `height - bottom`, left of `width - right`.
 export const TT_PAD = 88;
-export const TEXT_W = SLIDE_W - TT_PAD - TT_SAFE_RIGHT; // 832 px
 export const BODY_FONT = 40;
 export const BODY_LINE = 58;
-export const LINES_PER_SLIDE = 17;     // body lines on a continuation slide
-export const LINES_WITH_HEADING = 14;  // body lines on a section's first slide (heading takes the rest)
+const slideSize = s => Object.freeze({ ...s, textW: s.width - TT_PAD - s.right });
+/**
+ * Slide sizes by ratio. `lines`: body lines on a slide without a heading; `linesWithHeading`: with one.
+ * 9:16 leaves room for TikTok's top tabs, right-hand buttons and bottom caption; 3:4 is a feed post
+ * (Instagram), where nothing covers the picture, so it holds slightly more text although it is shorter.
+ */
+export const SLIDE_SIZES = Object.freeze({
+  '9:16': slideSize({ width: 1080, height: 1920, top: 220, bottom: 500, right: 160, lines: 17, linesWithHeading: 14 }),
+  '3:4': slideSize({ width: 1080, height: 1440, top: 88, bottom: 88, right: TT_PAD, lines: 18, linesWithHeading: 15 }),
+});
+export const RATIOS = Object.keys(SLIDE_SIZES);
+export const RATIO_DEFAULT = '9:16';
+/** The size of a review's slides; reviews from before 1.2.0 have no ratio. */
+export const slideSizeOf = ratio => SLIDE_SIZES[RATIOS.includes(ratio) ? ratio : RATIO_DEFAULT];
 
 const str = v => (typeof v === 'string' ? v : v == null ? '' : null);
 
@@ -41,8 +47,8 @@ const str = v => (typeof v === 'string' ? v : v == null ? '' : null);
  * Validate and normalize a long review.
  * Two ways of writing: `mode: 'sections'` (Cerita, Tokoh, …; split into slides automatically) or
  * `mode: 'slides'` (each item is exactly one slide). Both lists are kept, so switching loses nothing.
- * @param {Record<string, any>} input { mode, hook, sections[], slides[], pullQuote, theme }
- * @returns {{ mode: string, hook: string, sections: object[], slides: object[], pullQuote: string, theme: string }}
+ * @param {Record<string, any>} input { mode, hook, sections[], slides[], pullQuote, theme, ratio }
+ * @returns {{ mode: string, hook: string, sections: object[], slides: object[], pullQuote: string, theme: string, ratio: string }}
  * @throws {AppError} VALIDATION_FAILED with details.fields
  */
 export function validateLongReview(input) {
@@ -55,6 +61,7 @@ export function validateLongReview(input) {
   if (pullQuote == null) fields.pullQuote = 'harus teks';
   else if (pullQuote.length > QUOTE_MAX_LONG) fields.pullQuote = `maksimal ${QUOTE_MAX_LONG} karakter`;
   const theme = ['cover', 'dark', 'light'].includes(src.theme) ? src.theme : 'cover';
+  const ratio = RATIOS.includes(src.ratio) ? src.ratio : RATIO_DEFAULT;
   const mode = MODES.includes(src.mode) ? src.mode : 'sections';
 
   const list = Array.isArray(src.sections) ? src.sections : null;
@@ -97,7 +104,7 @@ export function validateLongReview(input) {
   });
   if (base + (mode === 'slides' ? slideTotal : total) > TOTAL_MAX) fields.total = `maksimal ${TOTAL_MAX} karakter seluruhnya`;
   if (Object.keys(fields).length) throw new AppError(ErrorCode.VALIDATION_FAILED, undefined, { fields });
-  return { mode, hook: hook.trim(), sections, slides, pullQuote: pullQuote.trim(), theme };
+  return { mode, hook: hook.trim(), sections, slides, pullQuote: pullQuote.trim(), theme, ratio };
 }
 
 /** A section with neither text nor rating adds nothing to the slides. */
@@ -115,7 +122,7 @@ export function isEmptyLongReview(r) {
  * Split a body into wrapped lines; paragraphs (blank-line separated) are kept apart by a '' line.
  * Single newlines inside a paragraph become spaces.
  */
-export function bodyLines(body, measure, width = TEXT_W) {
+export function bodyLines(body, measure, width) {
   const paras = String(body || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
   const out = [];
   paras.forEach((p, i) => {
@@ -143,23 +150,29 @@ export function paginateLines(lines, first, rest) {
   return pages;
 }
 
+/** The pages of a section: its first slide carries the heading. A section without text still gets one. */
+function sectionPages(body, measure, size) {
+  const pages = paginateLines(bodyLines(body, measure, size.textW), size.linesWithHeading, size.lines);
+  return pages.length ? pages : [[]];
+}
+
 /**
  * Plan the carousel. Order: opening, sections without spoiler, pull quote (after the first section),
  * spoiler warning, spoiler sections, closing. Each slide gets `index` (1-based) and `total`.
- * @param {{ hook: string, sections: object[], pullQuote: string }} review normalized
+ * @param {{ hook: string, sections: object[], pullQuote: string, ratio: string }} review normalized
  * @param {(text: string) => number} measure width of body text in px at BODY_FONT
  * @returns {object[]} slides
  */
 export function planSlides(review, measure) {
   if (review.mode === 'slides') return planOwnSlides(review, measure);
+  const size = slideSizeOf(review.ratio);
   const slides = [{ kind: 'open' }];
   const filled = review.sections.filter(sectionHasContent);
   const clean = filled.filter(s => !s.spoiler);
   const spoilers = filled.filter(s => s.spoiler);
 
   const sectionSlides = (s) => {
-    const pages = paginateLines(bodyLines(s.body, measure), LINES_WITH_HEADING, LINES_PER_SLIDE);
-    if (!pages.length) pages.push([]); // rating-only section still gets its heading slide
+    const pages = sectionPages(s.body, measure, size);
     return pages.map((lines, p) => ({
       kind: 'section', sectionId: s.id, title: s.title, rating: s.rating, spoiler: s.spoiler,
       heading: p === 0, part: p + 1, parts: pages.length, lines,
@@ -180,12 +193,14 @@ export function planSlides(review, measure) {
 }
 
 /** Line capacity of an own slide: fewer lines when it has a title. */
-export const slideCapacity = item => (item.title ? LINES_WITH_HEADING : LINES_PER_SLIDE);
+const slideCapacity = (item, size) => (item.title ? size.linesWithHeading : size.lines);
 
 /** Lines an own slide needs, and how many it may hold. */
-export function slideFit(item, measure) {
-  const lines = bodyLines(item.body, measure);
-  return { lines, used: lines.length, capacity: slideCapacity(item), over: Math.max(0, lines.length - slideCapacity(item)) };
+export function slideFit(item, measure, ratio) {
+  const size = slideSizeOf(ratio);
+  const lines = bodyLines(item.body, measure, size.textW);
+  const capacity = slideCapacity(item, size);
+  return { lines, used: lines.length, capacity, over: Math.max(0, lines.length - capacity) };
 }
 
 /**
@@ -199,7 +214,7 @@ function planOwnSlides(review, measure) {
   let warned = false;
   items.forEach((s, i) => {
     if (s.spoiler && !warned) { slides.push({ kind: 'spoiler' }); warned = true; }
-    const fit = slideFit(s, measure);
+    const fit = slideFit(s, measure, review.ratio);
     slides.push({
       kind: 'section', own: true, itemId: s.id, title: s.title, rating: null, spoiler: s.spoiler,
       heading: Boolean(s.title), part: 1, parts: 1,
@@ -219,11 +234,10 @@ const linesToText = lines => lines.reduce((acc, l) => (l === '' ? `${acc}\n\n` :
  * Starting slides when switching from "per bagian" to "per slide": every section, in its written order,
  * split the same way the automatic layout would split it.
  */
-export function sectionsToSlides(sections, measure, newId) {
+export function sectionsToSlides(sections, measure, newId, ratio) {
   const out = [];
   for (const s of sections.filter(sectionHasContent)) {
-    const pages = paginateLines(bodyLines(s.body, measure), LINES_WITH_HEADING, LINES_PER_SLIDE);
-    if (!pages.length) pages.push([]);
+    const pages = sectionPages(s.body, measure, slideSizeOf(ratio));
     pages.forEach((lines, p) => out.push({ id: newId(), title: p === 0 ? s.title : '', body: linesToText(lines), spoiler: s.spoiler }));
   }
   return out.slice(0, SLIDE_ITEMS_MAX);

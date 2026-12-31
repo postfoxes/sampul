@@ -155,3 +155,4 @@ Setiap langkah ditutup dengan tes otomatis, pemeriksaan di browser, commit, dan 
 - **2026-12-27, Langkah 5 (kelengkapan):** Pengaturan dibuka dari ikon di kanan atas, bukan tab. Sampul yang pernah tampil disimpan untuk dipakai tanpa internet. Detail: [Langkah 5](../implementation/step-05-complete.md).
 - **2026-12-27, versi 1.0.2:** Di kartu Story dan slide pembuka album, sampul tidak lagi terselip di bawah obi. Tepi kirinya sejajar dengan tulisan Sampul dan judul album.
 - **2026-12-28, versi 1.1.0:** Review dan List bisa dikirim ke blog. Permintaan ke `api.github.com` hanya terjadi bila blog dihubungkan. Detail: [Langkah 7](../implementation/step-07-blog.md).
+- **2026-12-31, versi 1.2.0:** Slide ulasan panjang bisa dibuat 9:16 (1080×1920) atau 3:4 (1080×1440). Pilihannya tersimpan per ulasan. Ukuran 3:4 dianggap untuk feed, jadi tidak menyisakan ruang untuk tombol TikTok.

@@ -1,4 +1,4 @@
-// Drawing helpers shared by Story cards and slides (1080×1920). The card wears an obi like a cover does:
+// Drawing helpers shared by Story cards (1080×1920) and slides (1080×1920 or 1080×1440). The card wears an obi like a cover does:
 // a band in the kind's colour that carries the rating.
 import { CARD_H, CARD_W, OBI, THEMES, contrast, rgbToHex, themeColors, wrapText } from './logic/card.js';
 import { formatRating } from './logic/rules.js';
@@ -6,9 +6,9 @@ import { KIND_LABEL } from './logic/titles.js';
 
 const FAMILY = '"Archivo", system-ui, sans-serif';
 
-export function newCanvas() {
+export function newCanvas(height = CARD_H) {
   const cv = document.createElement('canvas');
-  cv.width = CARD_W; cv.height = CARD_H;
+  cv.width = CARD_W; cv.height = height;
   return cv;
 }
 
@@ -78,8 +78,9 @@ function coverColor(work, img) {
 export function background(ctx, theme, work, img, veil = 0.8) {
   const t = THEMES.includes(theme) ? theme : 'cover';
   const c = themeColors(t, coverColor(work, img));
+  const { height } = ctx.canvas;
   ctx.fillStyle = c.bg;
-  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ctx.fillRect(0, 0, CARD_W, height);
   if (t === 'cover' && img) {
     // Cheap blur that works in every browser: shrink to a tiny canvas, then scale up with smoothing.
     const tiny = document.createElement('canvas');
@@ -87,8 +88,8 @@ export function background(ctx, theme, work, img, veil = 0.8) {
     tiny.getContext('2d').drawImage(img, 0, 0, 18, 24);
     ctx.save();
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(tiny, -80, -80, CARD_W + 160, CARD_H + 160);
-    ctx.globalAlpha = veil; ctx.fillStyle = c.bg; ctx.fillRect(0, 0, CARD_W, CARD_H);
+    ctx.drawImage(tiny, -80, -80, CARD_W + 160, height + 160);
+    ctx.globalAlpha = veil; ctx.fillStyle = c.bg; ctx.fillRect(0, 0, CARD_W, height);
     ctx.restore();
   }
   return c;
@@ -165,7 +166,7 @@ export function wrappedCover(ctx, entry, img, { y, maxH, right, bottom }) {
   if (work.kind === 'album') {
     const size = coverSize(work, img, right - x, maxH);
     drawCover(ctx, work, img, x, y, size.w, size.h);
-    ctx.fillStyle = o.bg; ctx.fillRect(0, 0, BAND_W, CARD_H);
+    ctx.fillStyle = o.bg; ctx.fillRect(0, 0, BAND_W, ctx.canvas.height);
     const mid = BAND_W / 2;
     let ty = y;
     if (rating != null) {

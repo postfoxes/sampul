@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {
   validateLongReview, isEmptyLongReview, bodyLines, paginateLines, planSlides, slideFileName,
   slideFit, sectionsToSlides, isShareable,
-  HOOK_MAX, SECTIONS_MAX, SLIDE_ITEMS_MAX, LINES_WITH_HEADING, LINES_PER_SLIDE,
+  HOOK_MAX, SECTIONS_MAX, SLIDE_ITEMS_MAX, SLIDE_SIZES, BODY_LINE,
 } from '../app/js/logic/longreview.js';
 
+const { lines: LINES_PER_SLIDE, linesWithHeading: LINES_WITH_HEADING } = SLIDE_SIZES['9:16'];
 const mono = s => s.length * 20; // 20 px per character: a 832 px line holds 41 characters
 const sec = (title, body, extra = {}) => ({ title, body, rating: null, spoiler: false, ...extra });
 const fieldsOf = fn => {
@@ -133,4 +134,31 @@ test('sectionsToSlides splits each section like the automatic layout and every s
 
 test('isEmptyLongReview looks at own slides too', () => {
   assert.ok(!isEmptyLongReview({ hook: '', pullQuote: '', sections: [], slides: [own('', 'isi')] }));
+});
+
+test('ratio: 9:16 unless 3:4 is chosen', () => {
+  const ratio = r => validateLongReview({ hook: '', pullQuote: '', sections: [], ratio: r }).ratio;
+  assert.deepEqual([undefined, '1:1', 'toString', '9:16', '3:4'].map(ratio), ['9:16', '9:16', '9:16', '9:16', '3:4']);
+  assert.deepEqual([SLIDE_SIZES['3:4'].width, SLIDE_SIZES['3:4'].height], [1080, 1440]);
+});
+
+test('every slide size has room for its lines below the header, heading and spoiler label', () => {
+  for (const [ratio, s] of Object.entries(SLIDE_SIZES)) {
+    const room = s.height - s.bottom - (s.top + 134);
+    assert.ok(44 + s.lines * BODY_LINE <= room, `${ratio}: continuation`);
+    assert.ok(62 + 2 * 74 + 16 + s.linesWithHeading * BODY_LINE <= room, `${ratio}: heading`);
+  }
+});
+
+test('3:4 slides are planned with their own width and line count', () => {
+  const base = { hook: '', pullQuote: '', ratio: '3:4' };
+  const { textW, lines, linesWithHeading } = SLIDE_SIZES['3:4'];
+  const parts = planSlides(validateLongReview({ ...base, sections: [sec('Cerita', longText(60))] }), mono).filter(x => x.kind === 'section');
+  assert.equal(parts[0].lines.length, linesWithHeading);
+  assert.equal(parts[1].lines.length, lines);
+  assert.ok(parts.flatMap(p => p.lines).every(l => mono(l) <= textW));
+  const out = sectionsToSlides([sec('Cerita', longText(60))], mono, () => 'p', '3:4');
+  assert.ok(out.every(s => slideFit(s, mono, '3:4').over === 0));
+  assert.ok(slideFit(out[0], mono, '9:16').over > 0, 'the same text can be too long for 9:16');
+  assert.equal(isShareable(planSlides(validateLongReview({ ...base, mode: 'slides', sections: [], slides: out }), mono)), true);
 });

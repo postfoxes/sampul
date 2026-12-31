@@ -8,11 +8,13 @@ import * as longReviews from '../longreviews.js';
 import { cover } from './cover.js';
 import { logError } from '../errorlog.js';
 import { ratingInput, toast } from './ui.js';
+import { ratioPicker } from './slides.js';
 import { plan, ready, renderSlide } from '../slides.js';
 import { creatorLine, displayTitle } from '../logic/titles.js';
 import {
   HOOK_MAX, QUOTE_MAX_LONG, SECTION_TITLE_MAX, SECTION_BODY_MAX, SECTIONS_MAX, SLIDES_MAX, SECTION_TITLES,
   SLIDE_ITEMS_MAX, SLIDE_BODY_MAX, validateLongReview, slideFit, sectionsToSlides, isShareable, sectionHasContent,
+  RATIO_DEFAULT, slideSizeOf,
 } from '../logic/longreview.js';
 
 const SAVE_DELAY = 800;
@@ -22,7 +24,7 @@ const newId = (p = 's') => `${p}${Date.now().toString(36)}${(seq++).toString(36)
 
 function blankReview(kind) {
   return {
-    mode: 'sections', hook: '', pullQuote: '', theme: 'cover', slides: [],
+    mode: 'sections', hook: '', pullQuote: '', theme: 'cover', ratio: RATIO_DEFAULT, slides: [],
     sections: SECTION_TITLES[kind].map(title => ({ id: newId(), title, body: '', rating: null, spoiler: false })),
   };
 }
@@ -44,6 +46,7 @@ export function longReviewView({ entryId }) {
     const state = stored ? structuredClone(stored) : blankReview(entry.work.kind);
     state.mode ||= 'sections';
     state.slides ||= [];
+    state.ratio ||= RATIO_DEFAULT;
     let timer = null;
     let saving = Promise.resolve();
     let dirty = false;
@@ -136,11 +139,12 @@ export function longReviewView({ entryId }) {
 
     // ---------- Per slide ----------
     function ownSlideEl(s, i) {
-      const canvas = h('canvas', { class: 'lr-thumb', width: 216, height: 384, role: 'img', 'aria-label': 'Pratinjau slide' });
+      const { width, height } = slideSizeOf(state.ratio);
+      const canvas = h('canvas', { class: 'lr-thumb', width: 216, height: Math.round(216 * height / width), role: 'img', 'aria-label': 'Pratinjau slide' });
       const counter = h('span', { class: 'lr-lines', 'aria-live': 'polite' });
       thumbs.set(s.id, { canvas, counter });
       const countLines = () => {
-        const fit = slideFit({ title: s.title.trim(), body: s.body }, measure);
+        const fit = slideFit({ title: s.title.trim(), body: s.body }, measure, state.ratio);
         counter.textContent = fit.over ? `${fit.used}/${fit.capacity} baris, kelebihan ${fit.over}` : `${fit.used}/${fit.capacity} baris`;
         counter.classList.toggle('is-over', fit.over > 0);
       };
@@ -201,7 +205,7 @@ export function longReviewView({ entryId }) {
       if (state.mode === 'slides' && !state.slides.length) {
         const filled = state.sections.filter(s => s.body.trim() || s.rating != null);
         if (filled.length) {
-          state.slides = sectionsToSlides(validateLongReview(state).sections.filter(sectionHasContent), measure, () => newId('p'));
+          state.slides = sectionsToSlides(validateLongReview(state).sections.filter(sectionHasContent), measure, () => newId('p'), state.ratio);
           toast(`Tulisan per bagian dibagi jadi ${state.slides.length} slide. Versi per bagian tetap tersimpan.`, { duration: 7000 });
         } else {
           state.slides = [{ id: newId('p'), title: '', body: '', spoiler: false }];
@@ -209,6 +213,8 @@ export function longReviewView({ entryId }) {
       }
       renderList(); schedule();
     });
+
+    const ratios = ratioPicker(state.ratio, r => { state.ratio = r; renderList(); schedule(); });
 
     const toSlides = h('a', { class: 'btn btn-wide', href: href('slides', { entryId }) }, icon('slides'), 'Lihat slide');
     toSlides.addEventListener('click', async (ev) => {
@@ -223,6 +229,7 @@ export function longReviewView({ entryId }) {
       h('div', { class: 'form-work' }, cover(a, { rating: entry.rating }),
         h('div', null, h('h2', null, displayTitle(a)), h('p', null, creatorLine(a)))),
       h('fieldset', { class: 'field' }, h('legend', null, 'Cara menulis'), modes),
+      ratios,
       h('datalist', { id: 'lr-titles' }, SECTION_TITLES[a.kind].map(t => h('option', { value: t }))),
       h('div', { class: 'field' }, h('label', { for: 'lr-hook', class: 'field-label' }, 'Kalimat pembuka'), hook, h('p', { class: 'note' }, 'Tampil di slide pertama.')),
       list,

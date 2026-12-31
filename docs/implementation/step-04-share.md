@@ -7,7 +7,7 @@
 - **List**: berperingkat atau tanpa peringkat, boleh campuran jenis. Urutan diubah dengan menyeret atau tombol panah.
 - **Ulasan panjang**: ditulis per bagian atau per slide, tersimpan otomatis. Hasilnya slide TikTok, paling banyak 20.
 - **Kartu Story** untuk satu catatan dan untuk List, dengan tiga tema. Kartu album bisa memuat sampai 5 lagu favorit.
-- Gambar dibuat di perangkat (1080×1920), lalu dibagikan atau diunduh.
+- Gambar dibuat di perangkat (1080×1920; slide ulasan bisa juga 3:4, 1080×1440), lalu dibagikan atau diunduh.
 
 ## Keputusan
 
